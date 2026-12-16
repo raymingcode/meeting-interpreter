@@ -101,13 +101,12 @@ form.addEventListener('submit', (e) => {
 });
 clearBtn.addEventListener('click', () => saveBalance(null));
 
-// Tapping the chip opens the settings panel at the usage section (side tab on desktop, bottom nav elsewhere).
-chip.addEventListener('click', () => {
-  const wide = window.matchMedia('(min-width:1100px)').matches;
-  const target = wide ? document.querySelector('.side-tabs [data-tab="settings"]') : document.querySelector('.bottom-nav [data-nav="settings"]');
-  target?.click();
-  setTimeout(() => $('usage-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
-});
+// V2.5.9b: details stay hidden; tapping the top-bar chip opens them in a dialog.
+const dialog = $('usage-dialog');
+chip.addEventListener('click', () => { if (!dialog.open) { dialog.showModal(); load(); } });
+$('usage-close').addEventListener('click', () => dialog.close());
+dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); }); // tap outside closes
+dialog.addEventListener('close', () => { msg.textContent = ''; input.value = ''; });
 
 refreshBtn.addEventListener('click', () => load(true));
 load();

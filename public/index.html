@@ -21,6 +21,22 @@
       <button id="logout-btn" class="ghost-btn small" type="button">登出</button>
     </div>
   </header>
+  <dialog id="usage-dialog" class="usage-dialog" aria-labelledby="usage-title">
+    <section id="usage-panel" class="usage-panel">
+      <div class="usage-head"><h2 id="usage-title" class="usage-title">API 用量與餘額</h2><div class="usage-actions"><button id="usage-refresh" type="button" class="ghost-btn small">更新</button><button id="usage-close" type="button" class="ghost-btn small muted" aria-label="關閉">關閉</button></div></div>
+      <div id="usage-body" class="usage-body" aria-live="polite">讀取中…</div>
+      <form id="balance-form" class="balance-form" novalidate>
+        <label for="balance-input" class="balance-label">目前 OpenAI 儲值餘額（美元）</label>
+        <div class="balance-row">
+          <input id="balance-input" type="text" inputmode="decimal" autocomplete="off" placeholder="例如 25.00">
+          <button type="submit" class="ghost-btn">儲存</button>
+          <button id="balance-clear" type="button" class="ghost-btn muted">清除</button>
+        </div>
+        <p class="usage-note">填入 OpenAI 後台 Billing 顯示的餘額，之後依每次用量自動扣除（估算）。隨時可重新輸入校正。</p>
+        <p id="balance-msg" class="usage-note" role="status"></p>
+      </form>
+    </section>
+  </dialog>
 
   <div class="layout">
     <main class="workspace-main" aria-label="口譯工作區">
@@ -120,20 +136,6 @@
         </select>
         <p class="help-note">辨識提示，不保證口音 100% 正確；講者切換時可隨時改選。</p>
 
-        <section id="usage-panel" class="usage-panel" aria-label="API 用量與餘額">
-          <div class="usage-head"><span class="field-title">API 用量與餘額</span><button id="usage-refresh" type="button" class="ghost-btn small">更新</button></div>
-          <div id="usage-body" class="usage-body" aria-live="polite">讀取中…</div>
-          <form id="balance-form" class="balance-form" novalidate>
-            <label for="balance-input" class="balance-label">目前 OpenAI 儲值餘額（美元）</label>
-            <div class="balance-row">
-              <input id="balance-input" type="text" inputmode="decimal" autocomplete="off" placeholder="例如 25.00">
-              <button type="submit" class="ghost-btn">儲存</button>
-              <button id="balance-clear" type="button" class="ghost-btn muted">清除</button>
-            </div>
-            <p class="usage-note">填入 OpenAI 後台 Billing 顯示的餘額，之後依每次用量自動扣除（估算）。隨時可重新輸入校正。</p>
-            <p id="balance-msg" class="usage-note" role="status"></p>
-          </form>
-        </section>
       </div>
 
       <div class="tab-panel" data-panel="meeting" role="tabpanel">

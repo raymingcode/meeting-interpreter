@@ -241,8 +241,13 @@ textarea::placeholder,input::placeholder{color:#4f6a7e}
 /* V2.5.8 API usage */
 .usage-chip{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--gold);border:1px solid #4a3e22;border-radius:99px;padding:5px 10px;white-space:nowrap}
 .usage-chip.warn{color:#ffb0a0;border-color:#9d5144}
-.usage-panel{margin-top:18px;border-top:1px solid var(--line);padding-top:6px}
-.usage-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.usage-panel{padding:16px 18px 18px}
+.usage-dialog{width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 48px);overflow:auto;padding:0;border:1px solid var(--line2);border-radius:var(--radius);background:var(--surface);color:var(--text)}
+.usage-dialog::backdrop{background:rgba(4,10,15,.7)}
+.usage-title{margin:0;font-size:15px;font-weight:650}
+.usage-actions{display:flex;gap:6px}
+.usage-actions .ghost-btn{min-height:36px}
+.usage-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
 .usage-head .field-title{margin:10px 0}
 .usage-body{font-size:12px;color:var(--muted);line-height:1.7}
 .usage-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
