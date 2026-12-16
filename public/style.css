@@ -254,4 +254,18 @@ textarea::placeholder,input::placeholder{color:#4f6a7e}
 .usage-items li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:3px 0}
 .usage-note{font-size:11px;color:var(--dim);margin:6px 0 0}
 .usage-error{color:#ffa1a1}
-@media (max-width:639px){.usage-chip{display:none}}
+/* V2.5.9 balance + chip on every screen size */
+button.usage-chip{background:transparent;cursor:pointer;min-height:32px}
+button.usage-chip:hover{background:#2a2412}
+.usage-chip[hidden]{display:none}
+.usage-stat.big{grid-column:1 / -1}
+.usage-stat.big strong{font-size:24px;color:var(--teal)}
+.usage-stat.big.warn strong{color:#ffb0a0}
+.usage-section{font-size:11px;letter-spacing:.08em;color:var(--muted);margin:10px 0 4px}
+.balance-form{margin-top:10px}
+.balance-label{display:block;font-size:12px;color:var(--text);margin-bottom:6px}
+.balance-row{display:flex;gap:6px}
+.balance-row input{flex:1;min-width:0;background:#09131c;border:1px solid var(--line2);border-radius:8px;padding:9px 11px;font-size:14px;color:var(--text)}
+.balance-row .ghost-btn{min-height:40px}
+@media (max-width:639px){.usage-chip{font-size:11px;padding:4px 8px}}
+@media (max-width:479px){.brand-name{display:none}}

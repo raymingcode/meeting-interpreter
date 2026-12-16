@@ -1,6 +1,6 @@
 {
   "name": "meeting-interpreter-mac-tailscale",
-  "version": "2.5.8",
+  "version": "2.5.9",
   "private": true,
   "type": "module",
   "description": "Mac + Tailscale 雙向口譯 V2.5：A/B/C 三種翻譯模式＋D Advanced-like 逐段口譯（3 秒靜音＋語意完整才翻譯、不搶話播放）、語意暫存一鍵完成本段、原始音訊持續錄製、持久逐字稿與校正匯出。",

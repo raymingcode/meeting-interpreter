@@ -16,6 +16,7 @@ import { previewSource, previewDelayMs } from './preview-helpers-v221.js';
 import { toTaiwanTraditional } from './zh-tw.js';
 import { mixedPlan, MIXED_INSTRUCTION } from './mixed-v257.js';
 import { createUsageService } from './usage-v258.js';
+import { createUsageMeter, ratesFromEnv, parseBalanceInput } from './usage-meter-v259.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -49,6 +50,9 @@ if (!OPENAI_API_KEY || OPENAI_API_KEY.includes('your-openai-api-key')) {
 // V2.5.8: real OpenAI spend (admin key stays on the Mac; optional budget / project scope).
 const usageService = createUsageService({adminKey:process.env.OPENAI_ADMIN_KEY||'',budgetUsd:process.env.OPENAI_MONTHLY_BUDGET_USD||null,projectId:process.env.OPENAI_PROJECT_ID||''});
 let lastForcedUsageAt = 0;
+// V2.5.9: local cost estimate + manually entered prepaid balance (no admin key needed).
+const usageMeter = createUsageMeter({file:process.env.USAGE_LEDGER_FILE||path.join(ROOT,'usage-ledger.json'),rates:ratesFromEnv(process.env)});
+for (const sig of ['SIGTERM','SIGINT']) process.on(sig,()=>{usageMeter.flush();process.exit(0);});
 const meetingStore = new MeetingStore(process.env.RECORDINGS_DIR || path.join(ROOT,'recordings'));
 const sessions = new SessionStore();
 const loginLimiter = createLoginLimiter();
@@ -215,8 +219,18 @@ const server = http.createServer(async (req,res)=>{
     const wantsRefresh=/[?&]refresh=1\b/.test(req.url||'');
     const force=wantsRefresh && Date.now()-lastForcedUsageAt>60_000; // at most one forced OpenAI query a minute
     if(force) lastForcedUsageAt=Date.now();
-    try{return respond(res,200,await usageService.get({force}));}
-    catch{return respond(res,200,{configured:usageService.configured,error:'花費查詢失敗'});}
+    let actual;
+    try{actual=await usageService.get({force});}
+    catch{actual={configured:usageService.configured,error:'花費查詢失敗'};}
+    return respond(res,200,{...actual,estimate:usageMeter.summary()});
+  }
+  if(pathname==='/api/usage/balance' && req.method==='POST') {
+    if(!sameOrigin(req))return respond(res,403,{error:'跨網站請求已拒絕'});
+    let body;
+    try{body=await readJson(req,512);}catch{return respond(res,400,{error:'格式錯誤'});}
+    const parsed=parseBalanceInput(body?.amount);
+    if(!parsed.ok)return respond(res,400,{error:'請輸入 0 到 100000 之間的美元金額'});
+    return respond(res,200,{estimate:usageMeter.setBalance(parsed.amount)});
   }
   if(req.method!=='GET' && req.method!=='HEAD')return respond(res,405,{error:'Method not allowed'});
   let decoded;
@@ -304,6 +318,7 @@ async function translateOrWait(transcript, forced, glossary, history, secondOpin
         text:{format:{type:'json_schema',name:'interpreting_gate',strict:true,schema:decisionSchema}}})
     });
     const data = await response.json().catch(()=>({}));
+    usageMeter.addResponses(data?.usage);
     if (!response.ok) throw new Error(data?.error?.message || `翻譯 API HTTP ${response.status}`);
     return parseDecision(extractOutputText(data));
   } finally { clearTimeout(timer); }
@@ -325,6 +340,7 @@ async function fastPreview(text,glossary,speakerProfile='auto'){
         input:JSON.stringify({text,glossary:safeGlossary(glossary).slice(0,1200),speaker_context:contextForTranslationV23(speakerProfile),source_language:lang})})
     });
     const data=await response.json().catch(()=>({}));
+    usageMeter.addResponses(data?.usage);
     if(!response.ok)throw Error(data.error?.message||'API HTTP '+response.status);
     const translation=extractOutputText(data).trim();
     const validation=checkLanguageDirection(text,translation,lang,lang);
@@ -387,6 +403,7 @@ function speakRealtime(text, voice, onChunk, onEnd, warm=null) {
     if(event.type==='session.updated' && !started) speak();
     if(event.type==='response.output_audio.delta' && event.delta) onChunk(event.delta);
     if(event.type==='response.done') {
+      usageMeter.addRealtime(event.response?.usage);
       clearTimeout(timeout);
       if(event.response?.status==='completed') close(null);
       else close(event.response?.status_details?.error?.message || '語音生成未完成');
@@ -820,7 +837,7 @@ wss.on('connection',(client,request)=>{
         if(!pcm.length || pcm.length>100000 || pcm.length%2) return;
         if(upstream.bufferedAmount>2_000_000){send({type:'error',message:'網路傳輸過慢，部分音訊可能遺失。'});return;}
         inBufferBytes += pcm.length;
-        upstream.send(JSON.stringify({type:'input_audio_buffer.append',audio:pcm.toString('base64')}));
+        upstream.send(JSON.stringify({type:'input_audio_buffer.append',audio:pcm.toString('base64')}));usageMeter.addAudioBytes(pcm.length);
         return;
       }
       const message=JSON.parse(raw.toString());
