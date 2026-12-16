@@ -1,0 +1,13 @@
+MEETING INTERPRETER V2.5  —  MAC + TAILSCALE
+===============================================
+
+1. 初次使用請先閱讀 README.md；使用原有專案則使用 Interpreter_V24_Update.zip 局部更新。
+2. 舊版專案 .env 不需重新建立，切勿分享 API Key 或登入密碼。
+3. 停止舊 npm start，套用局部更新（會自動備份），再 npm install && npm start。
+4. Mac 開啟 http://127.0.0.1:3131；遠端手機繼續使用原本 Tailscale HTTPS 網址。
+5. 語意暫存「待補完的句子」右側有「↳ 完成本段」，頁面上方也保留舊按鈕。
+6. 全程保存請先通知取得錄音同意，勾選同意後按「● 開始會議錄音」。
+7. 結束後按「■ 結束並保存」，於歷史會議重聽、校正、匯出 Word/Excel/CSV/TXT/JSON/SRT 或列印 PDF。
+8. 保留 Mac recordings/ 目錄中的全部資料；不要同步錄音到公開儲存庫。
+9. V2.5：口譯方式選「D · Advanced-like」＝持續聆聽、停頓 3 秒且語意完整才翻譯、翻譯完成才播放；講者說話中不會插播。
+10. 由 V2.4 升級：node ~/Downloads/Interpreter_V25_Update/apply-v25.mjs；回復 V2.4：node ~/Downloads/Interpreter_V25_Update/rollback-v25.mjs。

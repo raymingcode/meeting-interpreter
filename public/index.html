@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="中英雙向會議口譯：三秒靜音、語意完整性檢查、文字／語音輸出">
+  <title>Meeting Interpreter — 中英會議口譯</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-view="interpret" data-panel="settings">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></div>
+      <div><div class="brand-name">MEETING INTERPRETER</div><div class="brand-sub">中英雙向會議口譯</div></div>
+    </div>
+    <div class="top-right">
+      <span class="version">V2.5 · Mac + Tailscale</span>
+      <span id="usage-chip" class="usage-chip" hidden title="OpenAI 本月實際花費"></span>
+      <span id="connection-badge" class="connection"><i></i> 尚未連線</span>
+      <button id="logout-btn" class="ghost-btn small" type="button">登出</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main class="workspace-main" aria-label="口譯工作區">
+      <section class="card control-bar" aria-label="口譯控制">
+        <button id="start-btn" class="btn primary" type="button"><span class="circle-dot"></span>開始口譯</button>
+        <button id="stop-btn" class="btn" type="button" disabled>■ 暫停收音</button>
+        <button id="finish-btn" class="btn gold" type="button" disabled>↳ 完成本段</button>
+        <button id="replay-btn" class="btn ghost" type="button" disabled title="重播最新一段譯文，不會重新翻譯">↻ 重播上句</button>
+        <button id="stop-voice-btn" class="btn ghost" type="button" title="立即停止目前播放的譯文語音；譯文文字仍保留">⏹ 中斷播放</button>
+      </section>
+
+      <section class="card status-card" aria-label="語音處理狀態">
+        <div class="status-top">
+          <div class="live-indicator"><span id="live-dot" class="live-dot"></span><span id="listen-status">準備就緒，尚未開啟麥克風</span></div>
+          <div class="level-group"><span>收音</span><div class="level-track"><div id="level-fill" class="level-fill"></div></div><span id="level-value">0%</span></div>
+        </div>
+        <div id="advanced-panel" class="advanced-panel" hidden aria-label="D 模式語音處理狀態">
+          <ol class="advanced-steps">
+            <li data-step="listening">聆聽講者</li>
+            <li data-step="waiting">等待語句結束</li>
+            <li data-step="checking">語意完整性檢查</li>
+            <li data-step="translating">方向驗證・定稿</li>
+            <li data-step="speaking">播放譯文</li>
+          </ol>
+          <div id="advanced-state" class="advanced-state" aria-live="polite">尚未開始收音</div>
+          <div id="advanced-metrics" class="metrics-line" aria-live="polite">辨識段 0｜已譯段 0｜搶話率 0%｜漏譯率 0%｜方向錯誤率 0%｜本機保留 0｜逾時自動完成 0</div>
+        </div>
+        <div class="gate-line"><span class="gate-label">語意判斷</span><span id="gate-status">尚未開始收音</span></div>
+      </section>
+
+      <div class="live-grid">
+        <section class="card live-card" aria-label="即時原文">
+          <div class="card-label">正在辨識 · 尚未定稿</div>
+          <div id="partial-text" class="partial-text">等待麥克風輸入…</div>
+          <div class="preview-block">
+            <div class="preview-heading"><span class="card-label">暫時譯文 · 尚未定稿</span><span id="preview-status">混合式 · 確認後朗讀</span></div>
+            <div id="translation-preview" class="preview-text muted-text" aria-live="polite">正在等待可翻譯的即時片段…</div>
+            <div id="preview-debug" class="preview-debug" aria-live="polite">等待轉錄資料…</div>
+            <p class="preview-disclaimer">說話中的字幕為暫時結果；正式紀錄與語音只使用通過方向驗證的完整譯文。</p>
+          </div>
+        </section>
+        <section class="card pending-card" aria-label="語意暫存">
+          <div class="pending-heading">
+            <span id="pending-caption" class="card-label">待補完的句子</span>
+            <button id="finish-pending-btn" class="pending-finish-btn" type="button" aria-describedby="pending-caption" title="立即確認並翻譯目前累積的語句；不會自行補完未說出的內容" disabled>↳ 完成本段</button>
+          </div>
+          <div id="pending-text" class="pending-text muted-text">目前沒有等待補完的內容。</div>
+        </section>
+      </div>
+
+      <section class="card history-card" aria-label="會議翻譯紀錄">
+        <div class="card-head">
+          <h2>翻譯紀錄</h2>
+          <div class="head-actions"><button id="export-btn" type="button" class="ghost-btn small">↓ 匯出 CSV</button><button id="clear-btn" type="button" class="ghost-btn small muted">清除</button></div>
+        </div>
+        <div id="history-list" class="history-list"><div class="empty-state"><div class="empty-icon">“ ”</div><strong>譯文將出現在這裡</strong><span>等候完整句子，再翻譯。</span></div></div>
+      </section>
+    </main>
+
+    <aside class="side-panel" aria-label="設定與會議">
+      <div class="side-tabs" role="tablist" aria-label="側欄分頁">
+        <button type="button" role="tab" data-tab="settings" aria-selected="true">口譯設定</button>
+        <button type="button" role="tab" data-tab="meeting" aria-selected="false">會議錄音</button>
+        <button type="button" role="tab" data-tab="glossary" aria-selected="false">術語</button>
+        <button type="button" role="tab" data-tab="test" aria-selected="false">文字測試</button>
+      </div>
+
+      <div class="tab-panel" data-panel="settings" role="tabpanel">
+        <div class="field-title">口譯方式</div>
+        <div class="interpretation-switch" role="radiogroup" aria-label="口譯方式">
+          <button type="button" class="interpretation-choice advanced-choice" data-interpretation="advanced" role="radio" aria-checked="false"><strong>D · Advanced-like（推薦）</strong><small>完整聆聽，語意確認後翻譯並播放</small></button>
+          <button type="button" class="interpretation-choice" data-interpretation="sentence" role="radio" aria-checked="false"><strong>A · 完整逐句</strong><small>停頓與語意確認後翻譯</small></button>
+          <button type="button" class="interpretation-choice" data-interpretation="live" role="radio" aria-checked="false"><strong>B · 即時字幕</strong><small>約每 2.2 秒更新暫時字幕</small></button>
+          <button type="button" class="interpretation-choice selected" data-interpretation="hybrid" role="radio" aria-checked="true"><strong>C · 混合式</strong><small>約每 3.6 秒更新，完成後朗讀</small></button>
+        </div>
+
+        <div class="field-title">譯文輸出</div>
+        <div id="mode-switch" class="mode-switch" role="radiogroup" aria-label="翻譯輸出模式">
+          <button type="button" class="mode-choice selected" data-mode="text" role="radio" aria-checked="true">純文字</button>
+          <button type="button" class="mode-choice" data-mode="voice" role="radio" aria-checked="false">語音＋字幕</button>
+        </div>
+        <div class="setting-line"><label for="voice-select">語音音色</label><select id="voice-select"><option value="marin">Marin · 清晰自然</option><option value="cedar">Cedar · 穩重清晰</option><option value="coral">Coral · 溫和明亮</option><option value="sage">Sage · 沉穩</option></select></div>
+        <label class="toggle-line"><input id="echo-guard" type="checkbox" checked><span>播放語音時暫停收音（防回授）</span></label>
+
+        <div class="setting-line"><label for="silence-range">靜音等待</label><strong id="silence-label">3.0 秒</strong></div>
+        <input id="silence-range" class="range" type="range" min="2" max="6" step="0.5" value="3" aria-label="靜音等待秒數">
+        <p id="silence-note" class="help-note" hidden>D 模式可設 2.0～3.0 秒（預設 3.0）；停頓 1.2 秒起在背景預先辨識與翻譯，停頓滿才公布。</p>
+        <div class="setting-line"><label for="threshold-range">收音敏感度</label><strong id="threshold-label">中</strong></div>
+        <input id="threshold-range" class="range" type="range" min="0.006" max="0.060" step="0.002" value="0.016" aria-label="收音啟動聲音門檻">
+        <div class="scale"><span>靈敏</span><span>抗雜音</span></div>
+
+        <label class="field-title" for="speaker-profile">語言／口音偏好</label>
+        <select id="speaker-profile" class="speaker-select">
+          <option value="auto">中英自動（可中英穿插）</option>
+          <option value="english-id">印尼口音英文優先</option>
+          <option value="zh-first">中文優先（保留英文術語）</option>
+        </select>
+        <p class="help-note">辨識提示，不保證口音 100% 正確；講者切換時可隨時改選。</p>
+
+        <section id="usage-panel" class="usage-panel" aria-label="API 用量">
+          <div class="usage-head"><span class="field-title">API 用量 · OpenAI 實際花費</span><button id="usage-refresh" type="button" class="ghost-btn small">更新</button></div>
+          <div id="usage-body" class="usage-body" aria-live="polite">讀取中…</div>
+        </section>
+      </div>
+
+      <div class="tab-panel" data-panel="meeting" role="tabpanel">
+        <p class="help-note">先通知參與者並取得錄音同意。「開始口譯」本身不會錄音；需另按「開始會議錄音」，原音與正式逐字稿才會存到 Mac。</p>
+        <div class="meeting-form">
+          <label class="field-title" for="meeting-name">會議名稱</label>
+          <input id="meeting-name" type="text" maxlength="110" placeholder="例如：新產品研發會議">
+          <label class="toggle-line"><input id="meeting-consent" type="checkbox"><span>我已通知所有參與者並取得錄音同意</span></label>
+          <div class="meeting-actions"><button type="button" class="btn record" id="meeting-start">● 開始會議錄音</button><button type="button" class="btn" id="meeting-end" disabled>■ 結束並保存</button><button type="button" class="btn ghost" id="meeting-resume">↻ 繼續選取的會議</button><button type="button" class="ghost-btn small" id="meeting-retry" hidden>重傳失敗音訊</button></div>
+          <p id="meeting-status" class="meeting-status">尚未開始持續會議保存。</p>
+        </div>
+        <div class="meeting-library">
+          <div class="field-title">歷史會議與校對</div>
+          <div class="meeting-library-tools"><select id="meeting-select" aria-label="選擇歷史會議"></select><button type="button" class="ghost-btn small" id="meeting-open">查看／校對</button><button type="button" class="ghost-btn small" id="meeting-refresh">重新整理</button><button type="button" class="ghost-btn small muted" id="meeting-delete" disabled>永久刪除</button></div>
+          <p id="meeting-detail" class="meeting-detail">讀取 Mac 本機會議清單中…</p>
+          <div id="meeting-exports" class="meeting-exports"></div>
+          <div class="recordings-subtitle">原始錄音</div><div id="meeting-parts" class="meeting-parts"></div>
+          <div class="recordings-subtitle">原文與譯文（可人工校正）</div><div id="meeting-rows" class="meeting-rows"></div>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="glossary" role="tabpanel">
+        <label class="field-title" for="glossary">每行一個術語或專有名詞</label>
+        <textarea id="glossary" rows="10" placeholder="例如：&#10;CMP slurry&#10;BaTiO₃&#10;MLCC&#10;PAA-co-MA"></textarea>
+        <p class="help-note">用於語音辨識提示與翻譯用語參考，變更後即時套用。</p>
+      </div>
+
+      <div class="tab-panel" data-panel="test" role="tabpanel">
+        <label class="field-title" for="manual-text">無麥克風時測試翻譯與句子完整性</label>
+        <textarea id="manual-text" rows="5" placeholder="輸入英文或中文句子…"></textarea>
+        <div class="manual-actions"><button id="test-btn" class="btn primary" type="button">檢查並翻譯</button><button id="force-text-btn" class="btn" type="button">強制翻譯</button></div>
+        <button id="clear-pending-btn" type="button" class="link-btn">清除待補語句（不翻譯）</button>
+      </div>
+
+      <p class="privacy-note">API 金鑰只保存在 Mac。手機音訊經 Tailscale HTTPS 傳到 Mac，再送至 OpenAI。AI 語音為合成語音，非真人口譯。</p>
+    </aside>
+  </div>
+
+  <nav class="bottom-nav" aria-label="主要分頁">
+    <button type="button" data-nav="interpret" aria-current="page">口譯</button>
+    <button type="button" data-nav="settings">設定</button>
+    <button type="button" data-nav="meeting">會議錄音</button>
+    <button type="button" data-nav="glossary">術語</button>
+    <button type="button" data-nav="test">測試</button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+  <script type="module" src="/layout-v25.js"></script>
+  <script type="module" src="/usage-view-v258.js"></script>
+</body>
+</html>

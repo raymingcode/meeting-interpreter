@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080e16"><meta name="color-scheme" content="dark">
+<title>登入 · 中英會議口譯</title>
+<link rel="stylesheet" href="/login.css">
+</head>
+<body>
+<main class="login-card">
+  <div class="mark">◈ <span>MEETING INTERPRETER</span></div>
+  <h1>中英會議<br><em>私人遠端口譯</em></h1>
+  <p>手機與電腦皆可使用。請輸入 Mac 專案 .env 內設定的 APP_PASSWORD。手機請先連接 Tailscale VPN。</p>
+  <form id="login-form" autocomplete="on">
+    <label for="password">登入密碼</label>
+    <input type="password" id="password" placeholder="至少 16 字元的專用密碼" autocomplete="current-password" minlength="16" required autofocus>
+    <button id="login-submit" type="submit">安全登入</button>
+  </form>
+  <div class="feedback" id="feedback" role="alert" aria-live="polite"></div>
+  <div class="hint">Mac 本機連線／Tailscale 私人 HTTPS · API Key 不會顯示在網頁</div>
+</main>
+<script type="module" src="/login.js"></script>
+</body>
+</html>

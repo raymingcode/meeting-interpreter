@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.DS_Store
+*.log
+coverage/
+
+# V2.4 local meeting recordings and backups — never push to Git
+recordings/
+.backup-*/
